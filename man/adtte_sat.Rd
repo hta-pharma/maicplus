@@ -25,7 +25,7 @@ adtte_sat
 Survival data from single arm trial
 }
 \seealso{
-Other unanchored datasets: 
+Other unanchored datasets:
 \code{\link{adrs_sat}},
 \code{\link{adsl_sat}},
 \code{\link{agd}},

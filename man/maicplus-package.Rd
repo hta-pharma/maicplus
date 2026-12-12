@@ -6,7 +6,7 @@
 \alias{maicplus-package}
 \title{maicplus: Matching Adjusted Indirect Comparison}
 \description{
-\if{html}{\figure{logo.png}{options: style='float: right' alt='logo' width='120'}}
+\if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
 
 Facilitates performing matching adjusted indirect comparison (MAIC) analysis where the endpoint of interest is either time-to-event (e.g. overall survival) or binary (e.g. objective tumor response). The method is described by Signorovitch et al (2012) \doi{10.1016/j.jval.2012.05.004}.
 }
@@ -24,6 +24,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Isaac Gravestock \email{isaac.gravestock@roche.com}
   \item Gregory Chen \email{xiangyi.gregory.chen@msd.com}
   \item Michael Seo \email{michael.seo@roche.com}
 }

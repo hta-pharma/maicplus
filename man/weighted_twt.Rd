@@ -39,7 +39,7 @@ The object is generated using the following code:
 }\if{html}{\out{</div>}}
 }
 \seealso{
-Other anchored datasets: 
+Other anchored datasets:
 \code{\link{adrs_twt}},
 \code{\link{adsl_twt}},
 \code{\link{adtte_twt}},

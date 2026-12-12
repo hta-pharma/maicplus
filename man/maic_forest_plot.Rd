@@ -18,7 +18,7 @@ in the resulting forest plot. Defaults to \code{c(0, 1.5)}.}
 on the forest plot. Defaults to \code{1}.}
 }
 \value{
-A \link[patchwork:patchwork-package]{patchwork} object that combines:
+A \link[patchwork:patchwork]{patchwork} object that combines:
 \itemize{
 \item A forest plot of the provided effect estimates and their 95\\% confidence intervals.
 \item A corresponding table listing each estimate in numeric form, along with the p-value.
