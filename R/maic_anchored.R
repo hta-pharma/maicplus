@@ -304,7 +304,7 @@ maic_anchored_tte <- function(res,
 
     boot_ipd <- merge(boot_ipd_id, ipd, by = "USUBJID", all.x = TRUE)
     if (nrow(boot_ipd) != nrow(boot_ipd_id)) stop("ipd has multiple observations for some patients")
-    boot_ipd <- boot_ipd[match(boot_ipd$USUBJID, boot_ipd_id$USUBJID), ]
+    boot_ipd <- boot_ipd[match(boot_ipd_id$USUBJID, boot_ipd$USUBJID), ]
 
     stat_fun <- function(data, index, w_obj, normalize) {
       r <- dynGet("r", ifnotfound = NA) # Get bootstrap iteration
@@ -552,7 +552,7 @@ maic_anchored_binary <- function(res,
 
     boot_ipd <- merge(boot_ipd_id, ipd, by = "USUBJID", all.x = TRUE)
     if (nrow(boot_ipd) != nrow(boot_ipd_id)) stop("ipd has multiple observations for some patients")
-    boot_ipd <- boot_ipd[match(boot_ipd$USUBJID, boot_ipd_id$USUBJID), ]
+    boot_ipd <- boot_ipd[match(boot_ipd_id$USUBJID, boot_ipd$USUBJID), ]
 
     stat_fun <- function(data, index, w_obj, eff_measure, normalize) {
       r <- dynGet("r", ifnotfound = NA) # Get bootstrap iteration
