@@ -22,7 +22,7 @@ weighted_sat
 Weighted object for single arm trial data
 }
 \seealso{
-Other unanchored datasets: 
+Other unanchored datasets:
 \code{\link{adrs_sat}},
 \code{\link{adsl_sat}},
 \code{\link{adtte_sat}},

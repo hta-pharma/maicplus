@@ -19,7 +19,7 @@ pseudo_ipd_sat
 Pseudo individual patient survival data from published study
 }
 \seealso{
-Other unanchored datasets: 
+Other unanchored datasets:
 \code{\link{adrs_sat}},
 \code{\link{adsl_sat}},
 \code{\link{adtte_sat}},

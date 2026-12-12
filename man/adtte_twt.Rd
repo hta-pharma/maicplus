@@ -25,7 +25,7 @@ adtte_twt
 Survival data from two arm trial
 }
 \seealso{
-Other anchored datasets: 
+Other anchored datasets:
 \code{\link{adrs_twt}},
 \code{\link{adsl_twt}},
 \code{\link{agd}},

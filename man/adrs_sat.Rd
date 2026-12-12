@@ -21,7 +21,7 @@ adrs_sat
 Binary outcome data from single arm trial
 }
 \seealso{
-Other unanchored datasets: 
+Other unanchored datasets:
 \code{\link{adsl_sat}},
 \code{\link{adtte_sat}},
 \code{\link{agd}},

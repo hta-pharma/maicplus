@@ -25,7 +25,7 @@ adsl_sat
 Patient data from single arm study
 }
 \seealso{
-Other unanchored datasets: 
+Other unanchored datasets:
 \code{\link{adrs_sat}},
 \code{\link{adtte_sat}},
 \code{\link{agd}},

@@ -21,7 +21,7 @@ adrs_twt
 Binary outcome data from two arm trial
 }
 \seealso{
-Other anchored datasets: 
+Other anchored datasets:
 \code{\link{adsl_twt}},
 \code{\link{adtte_twt}},
 \code{\link{agd}},
