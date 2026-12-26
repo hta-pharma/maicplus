@@ -230,3 +230,140 @@ test_that("test time to event case", {
   expect_snapshot(print(testout2$inferential$summary, digits = 5))
   expect_snapshot(print(testout2$inferential$fit, digits = 5))
 })
+
+test_that("maic_unanchored handles RR when log-link glm requires starting values", {
+  data(centered_ipd_sat)
+  data(agd)
+  data(adrs_sat)
+  agd <- process_agd(agd)
+  ipd_centered <- center_ipd(ipd = centered_ipd_sat, agd = agd)
+  centered_colnames <- paste0(
+    c("AGE", "AGE_SQUARED", "SEX_MALE", "ECOG0", "SMOKE", "N_PR_THER_MEDIAN"),
+    "_CENTERED"
+  )
+
+  weighted_data <- estimate_weights(
+    data = ipd_centered,
+    centered_colnames = centered_colnames,
+    n_boot_iteration = 10,
+    set_seed_boot = 1234
+  )
+
+  pseudo_high <- get_pseudo_ipd_binary(
+    binary_agd = data.frame(
+      ARM = rep("B", 2),
+      RESPONSE = c("YES", "NO"),
+      COUNT = c(380, 20)
+    ),
+    format = "stacked"
+  )
+
+  res_agd_high <- maic_unanchored(
+    weights_object = weighted_data,
+    ipd = adrs_sat,
+    pseudo_ipd = pseudo_high,
+    trt_ipd = "A",
+    trt_agd = "B",
+    endpoint_type = "binary",
+    eff_measure = "RR"
+  )
+
+  w_a <- weighted_data$data$weights[match(adrs_sat$USUBJID, weighted_data$data$USUBJID)]
+  expected_unadj <- mean(adrs_sat$RESPONSE) / (380 / 400)
+  expected_adj <- (sum(w_a * adrs_sat$RESPONSE) / sum(w_a)) / (380 / 400)
+
+  expect_equal(res_agd_high$inferential$summary$RR, c(expected_unadj, expected_adj), tolerance = 1e-6)
+  expect_true(all(is.finite(unlist(res_agd_high$inferential$summary[, c("RR", "LCL", "UCL", "pval")]))))
+  expect_true(all(is.finite(c(
+    res_agd_high$inferential$fit$boot_res_AB$est,
+    res_agd_high$inferential$fit$boot_res_AB$ci_l,
+    res_agd_high$inferential$fit$boot_res_AB$ci_u
+  ))))
+
+  adrs_high <- adrs_sat
+  adrs_high$RESPONSE <- rep(c(1, 0), times = c(475, 25))
+  pseudo_norm <- get_pseudo_ipd_binary(
+    binary_agd = data.frame(
+      ARM = rep("B", 2),
+      RESPONSE = c("YES", "NO"),
+      COUNT = c(280, 120)
+    ),
+    format = "stacked"
+  )
+
+  res_ipd_high <- maic_unanchored(
+    weights_object = weighted_data,
+    ipd = adrs_high,
+    pseudo_ipd = pseudo_norm,
+    trt_ipd = "A",
+    trt_agd = "B",
+    endpoint_type = "binary",
+    eff_measure = "RR"
+  )
+
+  expect_equal(
+    res_ipd_high$inferential$summary$RR[res_ipd_high$inferential$summary$case == "AB"],
+    (475 / 500) / (280 / 400),
+    tolerance = 1e-6
+  )
+  expect_true(all(is.finite(unlist(res_ipd_high$inferential$summary[, c("RR", "LCL", "UCL", "pval")]))))
+  expect_true(all(is.finite(c(
+    res_ipd_high$inferential$fit$boot_res_AB$est,
+    res_ipd_high$inferential$fit$boot_res_AB$ci_l,
+    res_ipd_high$inferential$fit$boot_res_AB$ci_u
+  ))))
+})
+
+test_that("RR log-link fallback works in non-English locales and ignores NA responses in start calculation", {
+  old_lang <- Sys.getenv("LANGUAGE", unset = NA)
+  on.exit(
+    if (is.na(old_lang)) Sys.unsetenv("LANGUAGE") else Sys.setenv(LANGUAGE = old_lang),
+    add = TRUE
+  )
+  Sys.setenv(LANGUAGE = "de")
+
+  data(centered_ipd_sat)
+  data(agd)
+  data(adrs_sat)
+  agd <- process_agd(agd)
+  ipd_centered <- center_ipd(ipd = centered_ipd_sat, agd = agd)
+  centered_colnames <- paste0(
+    c("AGE", "AGE_SQUARED", "SEX_MALE", "ECOG0", "SMOKE", "N_PR_THER_MEDIAN"),
+    "_CENTERED"
+  )
+  weighted_data <- estimate_weights(data = ipd_centered, centered_colnames = centered_colnames)
+  pseudo_high <- get_pseudo_ipd_binary(
+    binary_agd = data.frame(
+      ARM = rep("B", 2),
+      RESPONSE = c("YES", "NO"),
+      COUNT = c(380, 20)
+    ),
+    format = "stacked"
+  )
+
+  res_de <- maic_unanchored(
+    weights_object = weighted_data,
+    ipd = adrs_sat,
+    pseudo_ipd = pseudo_high,
+    trt_ipd = "A",
+    trt_agd = "B",
+    endpoint_type = "binary",
+    eff_measure = "RR"
+  )
+
+  expect_equal(
+    res_de$inferential$summary$RR[res_de$inferential$summary$case == "AB"],
+    mean(adrs_sat$RESPONSE) / (380 / 400),
+    tolerance = 1e-6
+  )
+
+  na_dat <- data.frame(
+    ARM = factor(c("B", "B", "A", "A"), levels = c("B", "A")),
+    RESPONSE = c(1, NA, NA, NA),
+    weights = c(1, 100, 10, 20)
+  )
+  expect_equal(
+    calc_log_binom_start(na_dat, weighted = TRUE),
+    c(log(1 - 1e-4), log(0.5) - log(1 - 1e-4))
+  )
+})

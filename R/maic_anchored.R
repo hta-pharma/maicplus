@@ -498,9 +498,9 @@ maic_anchored_binary <- function(res,
   )
 
   # : fit glm for binary outcome and robust estimate with weights
-  binobj_ipd <- glm(RESPONSE ~ ARM, ipd, family = binomial(link = glm_link))
-  binobj_ipd_adj <- suppressWarnings(glm(RESPONSE ~ ARM, ipd, weights = weights, family = binomial(link = glm_link)))
-  binobj_agd <- glm(RESPONSE ~ ARM, pseudo_ipd, family = binomial(link = glm_link))
+  binobj_ipd <- fit_binary_glm(ipd, glm_link)
+  binobj_ipd_adj <- fit_binary_glm(ipd, glm_link, weighted = TRUE)
+  binobj_agd <- fit_binary_glm(pseudo_ipd, glm_link)
 
   bin_robust_cov <- sandwich::vcovHC(binobj_ipd_adj, type = binary_robust_cov_type)
   bin_robust_coef <- lmtest::coeftest(binobj_ipd_adj, vcov. = bin_robust_cov)
@@ -570,9 +570,7 @@ maic_anchored_binary <- function(res,
         }
       }
 
-      boot_binobj_dat_adj <- suppressWarnings(
-        glm(RESPONSE ~ ARM, boot_ipd, weights = boot_ipd$weights, family = binomial(link = glm_link))
-      )
+      boot_binobj_dat_adj <- fit_binary_glm(boot_ipd, glm_link, weighted = TRUE)
       boot_AC_est <- coef(boot_binobj_dat_adj)[2]
       boot_AC_var <- vcov(boot_binobj_dat_adj)[2, 2]
 

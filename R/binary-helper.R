@@ -126,3 +126,57 @@ glm_makeup <- function(binobj, legend = "before matching", weighted = FALSE) {
     events_pct = n_event * 100 / n
   )
 }
+
+# Compute starting values on the log-probability scale from observed arm response rates
+calc_log_binom_start <- function(data, weighted = FALSE) {
+  w <- if (weighted) data$weights else rep(1, nrow(data))
+  arm <- as.factor(data$ARM)
+  lvls <- levels(arm)
+  p <- vapply(lvls, function(lv) {
+    idx <- !is.na(arm) & arm == lv & !is.na(w) & !is.na(data$RESPONSE)
+    w_sum <- sum(w[idx])
+    if (w_sum <= 0) {
+      return(0.5)
+    }
+    sum(w[idx] * data$RESPONSE[idx]) / w_sum
+  }, numeric(1))
+  p <- pmin(pmax(p, 1e-4), 1 - 1e-4)
+  unname(c(log(p[1]), log(p[-1]) - log(p[1])))
+}
+
+# Fit a binary GLM and fall back to empirical log-scale starting values when log-link glm.fit fails
+fit_binary_glm <- function(data, glm_link, weighted = FALSE) {
+  run_glm <- function(start = NULL) {
+    args <- list(
+      formula = RESPONSE ~ ARM,
+      data = quote(data),
+      family = quote(binomial(link = glm_link))
+    )
+    if (weighted) {
+      args$weights <- quote(weights)
+    }
+    if (!is.null(start)) {
+      args$start <- start
+    }
+    expr <- as.call(c(quote(glm), args))
+    if (weighted) suppressWarnings(eval(expr)) else eval(expr)
+  }
+
+  fit <- tryCatch(
+    run_glm(),
+    error = function(e) {
+      if (glm_link == "log") {
+        start <- tryCatch(
+          calc_log_binom_start(data, weighted = weighted),
+          error = function(...) NULL
+        )
+        if (!is.null(start) && all(is.finite(start))) {
+          return(run_glm(start = start))
+        }
+      }
+      stop(e)
+    }
+  )
+  fit$call$data <- substitute(data)
+  fit
+}
