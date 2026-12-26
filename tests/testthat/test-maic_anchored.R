@@ -171,3 +171,89 @@ test_that("maic_anchored for binary case gives the expected result", {
   expect_snapshot(print(testout_boot_OR$inferential$summary, digits = 5))
   expect_snapshot(print(testout_boot_OR$inferential$fit, digits = 5))
 })
+
+test_that("maic_anchored handles RR when log-link glm requires starting values", {
+  data(centered_ipd_twt)
+  data(agd)
+  data(adrs_twt)
+  agd <- process_agd(agd)
+  ipd_centered <- center_ipd(ipd = centered_ipd_twt, agd = agd)
+  centered_colnames <- paste0(
+    c("AGE", "AGE_SQUARED", "SEX_MALE", "ECOG0", "SMOKE", "N_PR_THER_MEDIAN"),
+    "_CENTERED"
+  )
+
+  weighted_data <- estimate_weights(
+    data = ipd_centered,
+    centered_colnames = centered_colnames,
+    n_boot_iteration = 10,
+    set_seed_boot = 1234
+  )
+
+  pseudo_high <- get_pseudo_ipd_binary(
+    binary_agd = data.frame(
+      ARM = c("B", "C", "B", "C"),
+      RESPONSE = c("YES", "YES", "NO", "NO"),
+      COUNT = c(460, 120, 20, 200)
+    ),
+    format = "stacked"
+  )
+
+  res_agd_high <- maic_anchored(
+    weights_object = weighted_data,
+    ipd = adrs_twt,
+    pseudo_ipd = pseudo_high,
+    trt_ipd = "A",
+    trt_agd = "B",
+    trt_common = "C",
+    endpoint_type = "binary",
+    eff_measure = "RR"
+  )
+
+  expect_equal(
+    res_agd_high$inferential$summary$RR[res_agd_high$inferential$summary$case == "BC"],
+    (460 / 480) / (120 / 320),
+    tolerance = 1e-6
+  )
+  expect_true(all(is.finite(unlist(res_agd_high$inferential$summary[, c("RR", "LCL", "UCL", "pval")]))))
+  expect_true(all(is.finite(c(
+    res_agd_high$inferential$fit$boot_res_AB$est,
+    res_agd_high$inferential$fit$boot_res_AB$ci_l,
+    res_agd_high$inferential$fit$boot_res_AB$ci_u
+  ))))
+
+  adrs_high <- adrs_twt
+  adrs_high$RESPONSE[adrs_high$ARM == "A"] <- rep(c(1, 0), times = c(475, 25))
+  pseudo_norm <- get_pseudo_ipd_binary(
+    binary_agd = data.frame(
+      ARM = c("B", "C", "B", "C"),
+      RESPONSE = c("YES", "YES", "NO", "NO"),
+      COUNT = c(280, 120, 200, 200)
+    ),
+    format = "stacked"
+  )
+
+  res_ipd_high <- maic_anchored(
+    weights_object = weighted_data,
+    ipd = adrs_high,
+    pseudo_ipd = pseudo_norm,
+    trt_ipd = "A",
+    trt_agd = "B",
+    trt_common = "C",
+    endpoint_type = "binary",
+    eff_measure = "RR"
+  )
+
+  expected_ac <- (475 / 500) / mean(adrs_high$RESPONSE[adrs_high$ARM == "C"])
+  expect_equal(
+    res_ipd_high$inferential$summary$RR[res_ipd_high$inferential$summary$case == "AC"],
+    expected_ac,
+    tolerance = 1e-6
+  )
+  expect_true(all(is.finite(unlist(res_ipd_high$inferential$summary[, c("RR", "LCL", "UCL", "pval")]))))
+  expect_true(all(is.finite(c(
+    res_ipd_high$inferential$fit$boot_res_AB$est,
+    res_ipd_high$inferential$fit$boot_res_AB$ci_l,
+    res_ipd_high$inferential$fit$boot_res_AB$ci_u
+  ))))
+})
